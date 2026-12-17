@@ -231,7 +231,10 @@ class RequirementsLine(object):
         parts = self.stripped.split()
         for pre in "-i", "--index", "--index-url":
             if pre in parts:
-                return parts[parts.index(pre) + 1]
+                idx = parts.index(pre)
+                if idx + 1 < len(parts):
+                    return parts[idx + 1]
+                return None
         for pre in "--index=", "--index-url=":
             for part in parts:
                 if part.startswith(pre):

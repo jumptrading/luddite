@@ -298,3 +298,10 @@ def test_yanked_versions_skipped(mocker):
     mocker.patch("luddite.get_charset", return_value="utf-8")
     vs = luddite.get_versions_pypi("dist", "http://myindex/+simple/")
     assert vs == ("1.1", "1.2", "1.4")
+
+
+@pytest.mark.parametrize("raw", ["-i", "--index", "--index-url", "   --index-url  "])
+def test_bare_index_option_does_not_crash(raw):
+    line = luddite.RequirementsLine(raw)
+    assert line.is_index() is None
+    assert line.process(lambda *args, **kwargs: []) == "skip"

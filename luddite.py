@@ -221,7 +221,7 @@ class RequirementsLine(object):
             else:
                 if len(self.req.specifier) == 1:
                     spec = str(self.req.specifier)
-                    if spec.startswith("=="):
+                    if spec.startswith("==") and not spec.endswith(".*"):
                         _, self.version = spec.split("==", 1)
         self.error = None
         self.latest = None

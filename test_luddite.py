@@ -82,6 +82,13 @@ def test_package_unpinned(mocker):
     assert line.process(worker) == "free"
 
 
+def test_wildcard_is_not_an_exact_pin(mocker):
+    line = luddite.RequirementsLine("dist==1.2.*")
+    worker = mocker.Mock(return_value=("1.2.1", "1.2.2"))
+    assert line.process(worker) == "free"
+    worker.assert_not_called()
+
+
 def test_multiple_constraints(mocker):
     line = luddite.RequirementsLine("dist>=1.5,<2.0")
     worker = mocker.Mock(side_effect=Exception)

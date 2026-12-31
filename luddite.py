@@ -9,6 +9,7 @@ import os
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 
 from packaging.requirements import InvalidRequirement
 from packaging.requirements import Requirement
@@ -78,17 +79,17 @@ def get_charset(headers, default="utf-8"):
 
 def json_get(url, headers=(("Accept", "application/json"),)):
     request = Request(url=url, headers=dict(headers))
-    response = urlopen(request)
-    code = response.code
-    if code != 200:
-        err = LudditeError("Unexpected response code {}".format(code))
-        err.response_data = response.read()
-        raise err
-    raw_data = response.read()
-    response_encoding = get_charset(response.headers)
-    decoded_data = raw_data.decode(response_encoding)
-    data = json.loads(decoded_data)
-    return data
+    with closing(urlopen(request)) as response:
+        code = response.code
+        if code != 200:
+            err = LudditeError("Unexpected response code {}".format(code))
+            err.response_data = response.read()
+            raise err
+        raw_data = response.read()
+        response_encoding = get_charset(response.headers)
+        decoded_data = raw_data.decode(response_encoding)
+        data = json.loads(decoded_data)
+        return data
 
 
 def get_data_pypi(name, index=DEFAULT_INDEX):
@@ -172,15 +173,15 @@ def guess_index_type(index_url):
         # Python 2
         request = Request(index_url)
         request.get_method = lambda: "HEAD"
-    response = urlopen(request)
-    if response.code != 200:
-        err = LudditeError("Unexpected response code {}".format(response.code))
-        err.response_data = response.read()
-        raise err
-    for header_name in response.headers:
-        if header_name.lower().startswith("x-devpi"):
-            return "devpi"
-    return "pypi"
+    with closing(urlopen(request)) as response:
+        if response.code != 200:
+            err = LudditeError("Unexpected response code {}".format(response.code))
+            err.response_data = response.read()
+            raise err
+        for header_name in response.headers:
+            if header_name.lower().startswith("x-devpi"):
+                return "devpi"
+        return "pypi"
 
 
 def choose_worker(index_url):

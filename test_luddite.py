@@ -298,3 +298,21 @@ def test_yanked_versions_skipped(mocker):
     mocker.patch("luddite.get_charset", return_value="utf-8")
     vs = luddite.get_versions_pypi("dist", "http://myindex/+simple/")
     assert vs == ("1.1", "1.2", "1.4")
+
+
+@pytest.mark.parametrize("fetch", [luddite.guess_index_type, luddite.json_get])
+def test_close_failed_index_response(mocker, fetch):
+    response = mocker.MagicMock(code=503)
+    response.read.return_value = b"unavailable"
+    mocker.patch("luddite.urlopen", return_value=response)
+    with pytest.raises(luddite.LudditeError) as error:
+        fetch("https://index.example/")
+    assert error.value.response_data == b"unavailable"
+    response.close.assert_called_once_with()
+
+
+def test_close_index_after_header_match(mocker):
+    response = mocker.MagicMock(code=200, headers={"X-Devpi-Version": "4"})
+    mocker.patch("luddite.urlopen", return_value=response)
+    assert luddite.guess_index_type("https://index.example/") == "devpi"
+    response.close.assert_called_once_with()
